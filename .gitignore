@@ -1,0 +1,17 @@
+# Rust build output and binaries
+/target/
+*.exe
+*.pdb
+*.o
+*.res
+
+# IDE and agent directories
+.vscode/
+.idea/
+.antigravity/
+
+# Logs, local config, and OS metadata
+*.log
+config.ini
+.DS_Store
+Thumbs.db

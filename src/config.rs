@@ -26,9 +26,10 @@ pub enum LayoutStyle {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum FourthMetric {
+    Fps,
+    IoCombined,
     Net,
     Disk,
-    IoCombined,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -134,7 +135,7 @@ impl Default for Config {
         Self {
             layout: LayoutStyle::Professional,
             show_graphs: true,
-            fourth_metric: FourthMetric::IoCombined,
+            fourth_metric: FourthMetric::Fps,
             theme: ThemePreset::Industrial,
             anchor: Anchor::TopCenter,
             x: 20,
@@ -202,7 +203,8 @@ impl Config {
                     cfg.fourth_metric = match val {
                         "net" => FourthMetric::Net,
                         "disk" => FourthMetric::Disk,
-                        _ => FourthMetric::IoCombined,
+                        "io_combined" => FourthMetric::IoCombined,
+                        _ => FourthMetric::Fps,
                     };
                 }
                 "theme" => {
@@ -289,6 +291,7 @@ impl Config {
             LayoutStyle::Vertical => "vertical",
         };
         let fourth_str = match self.fourth_metric {
+            FourthMetric::Fps => "fps",
             FourthMetric::Net => "net",
             FourthMetric::Disk => "disk",
             FourthMetric::IoCombined => "io_combined",

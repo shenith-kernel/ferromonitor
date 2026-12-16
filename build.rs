@@ -88,11 +88,11 @@ fn build_string_entry(key: &str, val: &str) -> Vec<u8> {
 fn build_version_info() -> Vec<u8> {
     let entries = [
         build_string_entry("FileDescription", "FerroMonitor"),
-        build_string_entry("FileVersion", "0.2.0.0"),
+        build_string_entry("FileVersion", "0.3.0.0"),
         build_string_entry("InternalName", "FerroMonitor"),
         build_string_entry("OriginalFilename", "ferromonitor.exe"),
         build_string_entry("ProductName", "FerroMonitor"),
-        build_string_entry("ProductVersion", "0.2.0.0"),
+        build_string_entry("ProductVersion", "0.3.0.0"),
     ];
 
     let string_table = build_version_node("040904b0", 1, 0, |buf| {
@@ -121,9 +121,9 @@ fn build_version_info() -> Vec<u8> {
     build_version_node("VS_VERSION_INFO", 0, 52, |buf| {
         push_u32(buf, 0xFEEF_04BD); // dwSignature
         push_u32(buf, 0x0001_0000); // dwStrucVersion
-        push_u32(buf, 0x0000_0002); // dwFileVersionMS (0.2)
+        push_u32(buf, 0x0000_0003); // dwFileVersionMS (0.3)
         push_u32(buf, 0x0000_0000); // dwFileVersionLS (0.0)
-        push_u32(buf, 0x0000_0002); // dwProductVersionMS (0.2)
+        push_u32(buf, 0x0000_0003); // dwProductVersionMS (0.3)
         push_u32(buf, 0x0000_0000); // dwProductVersionLS (0.0)
         push_u32(buf, 0x0000_003F); // dwFileFlagsMask
         push_u32(buf, 0x0000_0000); // dwFileFlags

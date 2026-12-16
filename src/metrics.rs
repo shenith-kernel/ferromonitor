@@ -24,6 +24,8 @@ use windows_sys::Win32::System::Threading::{
     GetCurrentProcess, GetSystemTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 
+use crate::fps::FpsMonitor;
+
 type PdhHandle = isize;
 
 const IF_TYPE_SOFTWARE_LOOPBACK: u32 = 24;
@@ -60,6 +62,9 @@ pub struct Snapshot {
     pub net_down_kbs: f32,
     pub net_up_kbs: f32,
     pub net_pct: f32,
+    pub fps: f32,
+    pub frametime_ms: f32,
+    pub fps_pct: f32,
     pub self_ram_mb: f32,
     pub top_procs: [TopProcess; 3],
 }
@@ -113,6 +118,7 @@ pub struct History {
     pub cpu: RingSeries,
     pub gpu: RingSeries,
     pub ram: RingSeries,
+    pub fps: RingSeries,
     pub disk: RingSeries,
     pub net: RingSeries,
     pub io_combined: RingSeries,
@@ -123,6 +129,7 @@ impl History {
         self.cpu.push(s.cpu_pct);
         self.gpu.push(s.gpu_pct);
         self.ram.push(s.ram_pct);
+        self.fps.push(s.fps_pct);
         self.disk.push(s.disk_pct);
         self.net.push(s.net_pct);
         self.io_combined.push((s.disk_pct.max(s.net_pct)).clamp(0.0, 100.0));
@@ -187,6 +194,8 @@ pub struct Collector {
     prev_net_out: u64,
     prev_net_time: Instant,
     net_peak_kbs: f32,
+    fps_mon: FpsMonitor,
+    fps_peak: f32,
 
     static_query: Option<PdhQuery>,
     cpu_perf_counter: Option<PdhHandle>,
@@ -266,7 +275,9 @@ impl Collector {
             prev_net_in: net_in,
             prev_net_out: net_out,
             prev_net_time: Instant::now(),
-            net_peak_kbs: 1024.0, // adaptive 1 MB/s floor
+            net_peak_kbs: 1024.0,
+            fps_mon: FpsMonitor::start(),
+            fps_peak: 120.0,
             static_query,
             cpu_perf_counter,
             cpu_freq_counter,
@@ -455,6 +466,19 @@ impl Collector {
             .map(|e| e.2)
             .fold(0.0f64, f64::max);
         snap.gpu_pct = max_gpu.clamp(0.0, 100.0) as f32;
+        let (fps, ms) = self.fps_mon.read();
+        snap.fps = fps;
+        snap.frametime_ms = ms;
+        if fps > self.fps_peak {
+            self.fps_peak = fps;
+        } else {
+            self.fps_peak = (self.fps_peak * 0.995).max(120.0);
+        }
+        snap.fps_pct = if fps > 0.0 {
+            ((fps / self.fps_peak) * 100.0).clamp(0.0, 100.0)
+        } else {
+            0.0
+        };
         if collect_top_procs {
             snap.top_procs = read_top_ram_processes();
         }

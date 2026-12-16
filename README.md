@@ -2,17 +2,18 @@
 
 ![FerroMonitor Icon](assets/ferromonitor.png)
 
-**FerroMonitor** is an ultra-lightweight native Windows hardware telemetry overlay written in Rust. Built directly on Win32 layered GDI windows (`windows-sys`), Windows Performance Data Helper (PDH), IP Helper (`GetIfTable2`), and ToolHelp32—with no WebView, Electron, or heavy GPU UI framework—it runs with a **~6.4 MB private memory footprint**, compiles to a **~480 KB standalone executable**, and requires **zero external runtime dependencies**.
+**FerroMonitor** is an ultra-lightweight native Windows hardware telemetry overlay written in Rust. Built directly on Win32 layered GDI windows (`windows-sys`), Windows Performance Data Helper (PDH), real-time ETW (`Microsoft-Windows-DXGI` & `Microsoft-Windows-D3D9` for FPS/frametime), IP Helper (`GetIfTable2`), and ToolHelp32—with no WebView, Electron, or heavy GPU UI framework—it runs with a **~6–7 MB private memory footprint**, compiles to a **~485 KB standalone executable**, and requires **zero external runtime dependencies**.
 
 ## Key Features
 
+- **Real-Time FPS & Frametime (`ms`)**: Zero-injection ETW frame present tracking across DX10/11/12, D3D9, and borderless games/apps (gracefully shows `--` when idle).
 - **6 Overlay Layouts**
-  - **Professional (Rings + Graphs)**: Circular arc gauges (`CPU`, `GPU`, `RAM`, and configurable 4th metric) with live CPU clock (`GHz`), GPU VRAM, and 60-sample gridded sparkline history.
-  - **Minimalist (Divided Strip)**: Single-line compact strip with subtle `1px` dividers (`CPU | GPU | RAM | DISK | NET`) and strict tabular monospace alignment.
+  - **Professional (Rings + Graphs)**: Circular arc gauges (`CPU`, `GPU`, `RAM`, and configurable 4th metric: `FPS`, `Net + Disk I/O`, `Net`, or `Disk`) with live CPU clock (`GHz`), GPU VRAM, frametime (`ms`), and 60-sample gridded sparkline history.
+  - **Minimalist (Divided Strip)**: Single-line compact strip with subtle `1px` dividers (`CPU | GPU | RAM | FPS | DSK | NET`) and strict tabular monospace alignment.
   - **Frameless Gaming OSD**: Transparent background with drop-shadowed monospace text (RivaTuner-style) for zero screen obstruction.
-  - **Inline Sparkline Strip**: Ultra-slim `26px` horizontal bar combining numeric values with tiny inline history sparklines for `CPU`, `RAM`, and `NET`.
+  - **Inline Sparkline Strip**: Ultra-slim `26px` horizontal bar combining numeric values with tiny inline history sparklines for `CPU`, `RAM`, `FPS`, and `NET`.
   - **Top Processes (RAM Focus)**: Compact `CPU` / `RAM` header paired with the live top 3 processes sorted by memory consumption.
-  - **Vertical OSD (Compact)**: Vertical Afterburner-style telemetry card with load bars and Disk/Network I/O readouts.
+  - **Vertical OSD (Compact)**: Vertical Afterburner-style telemetry card with load bars, FPS/frametime, and Disk/Network I/O readouts.
 - **4 Color Themes**
   - **Industrial Slate & Rust** *(default)*: Crisp `#E6EDF3` values, `#8B949E` labels, `#E86A24` Rust-orange accents, and semantic warning colors (`#D29922` amber `>80%`, `#F85149` red `>=90%`).
   - **Neon**, **Afterburner**, and **Arctic** secondary presets.

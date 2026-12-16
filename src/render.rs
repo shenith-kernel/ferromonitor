@@ -15,16 +15,16 @@ use crate::metrics::{History, RingSeries, Snapshot};
 const DASH_W_GRAPHS: i32 = 696;
 const DASH_W_RINGS_ONLY: i32 = 442;
 const DASH_H: i32 = 152;
-const MINI_W: i32 = 408;
+const MINI_W: i32 = 486;
 const MINI_H: i32 = 26;
 const FRAMELESS_W: i32 = 216;
-const FRAMELESS_H: i32 = 104;
-const INLINE_W: i32 = 498;
+const FRAMELESS_H: i32 = 122;
+const INLINE_W: i32 = 636;
 const INLINE_H: i32 = 26;
-const TOP_PROCS_W: i32 = 276;
+const TOP_PROCS_W: i32 = 308;
 const TOP_PROCS_H: i32 = 116;
 const VERT_W: i32 = 266;
-const VERT_H: i32 = 172;
+const VERT_H: i32 = 192;
 const SCRATCH_LOGICAL_H: i32 = 34;
 
 type Rgb = (u8, u8, u8);
@@ -44,6 +44,7 @@ struct Palette {
     cpu: Rgb,
     gpu: Rgb,
     ram: Rgb,
+    fps: Rgb,
     fourth: Rgb,
     disk: Rgb,
     net: Rgb,
@@ -57,6 +58,7 @@ fn palette_for(theme: ThemePreset) -> Palette {
             cpu: rgb(232, 106, 36),   // #E86A24 Rust orange
             gpu: rgb(176, 186, 197),  // muted steel
             ram: rgb(139, 148, 158),  // #8B949E slate
+            fps: rgb(232, 106, 36),   // #E86A24 Rust orange
             fourth: rgb(110, 122, 136),
             disk: rgb(139, 148, 158),
             net: rgb(176, 186, 197),
@@ -67,6 +69,7 @@ fn palette_for(theme: ThemePreset) -> Palette {
             cpu: rgb(52, 232, 158),
             gpu: rgb(192, 132, 252),
             ram: rgb(253, 224, 71),
+            fps: rgb(220, 231, 247),
             fourth: rgb(220, 231, 247),
             disk: rgb(251, 191, 36),
             net: rgb(220, 231, 247),
@@ -77,6 +80,7 @@ fn palette_for(theme: ThemePreset) -> Palette {
             cpu: rgb(56, 189, 248),
             gpu: rgb(251, 146, 60),
             ram: rgb(74, 222, 128),
+            fps: rgb(232, 121, 249),
             fourth: rgb(96, 165, 250),
             disk: rgb(251, 191, 36),
             net: rgb(96, 165, 250),
@@ -87,6 +91,7 @@ fn palette_for(theme: ThemePreset) -> Palette {
             cpu: rgb(45, 212, 191),
             gpu: rgb(125, 211, 252),
             ram: rgb(167, 243, 208),
+            fps: rgb(186, 230, 253),
             fourth: rgb(241, 245, 249),
             disk: rgb(148, 163, 184),
             net: rgb(226, 232, 240),
@@ -395,12 +400,18 @@ impl Renderer {
     }
 
     fn draw_minimalist(&mut self, snap: &Snapshot, pal: Palette) {
-        let segs: [(&str, String, Rgb); 5] = [
+        let fps_val = if snap.fps > 0.0 {
+            format!("{:>3.0}", snap.fps)
+        } else {
+            " --".to_string()
+        };
+        let segs: [(&str, String, Rgb); 6] = [
             ("CPU", format!("{:>3.0}%", snap.cpu_pct), semantic_value_color(snap.cpu_pct)),
             ("GPU", format!("{:>3.0}%", snap.gpu_pct), semantic_value_color(snap.gpu_pct)),
             ("RAM", format!("{:>4.1}G", snap.ram_used_gb), semantic_value_color(snap.ram_pct)),
+            ("FPS", fps_val, TXT_VALUE),
             (
-                "DISK",
+                "DSK",
                 format!("{:>5}", format_mbs(snap.disk_read_mbs + snap.disk_write_mbs)),
                 TXT_VALUE,
             ),
@@ -413,7 +424,7 @@ impl Renderer {
 
         let pad_x = self.px(8);
         let usable_w = self.width - pad_x * 2;
-        let seg_w = usable_w / 5;
+        let seg_w = usable_w / 6;
         let div_h = self.px(12);
         let div_y = (self.height - div_h) / 2;
         let div_col = premul(255, 255, 255, 26);
@@ -423,7 +434,7 @@ impl Renderer {
             if i > 0 {
                 self.fill_rect(sx, div_y, 1, div_h, div_col);
             }
-            let lbl_w = self.px(32);
+            let lbl_w = self.px(28);
             self.draw_text(
                 self.font_header,
                 lbl,
@@ -437,9 +448,9 @@ impl Renderer {
             self.draw_text(
                 self.font_mini,
                 val,
-                sx + self.px(30),
+                sx + self.px(28),
                 0,
-                seg_w - self.px(36),
+                seg_w - self.px(33),
                 self.height,
                 *val_col,
                 DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
@@ -454,6 +465,11 @@ impl Renderer {
         let label_w = self.px(38);
         let val_w = self.width - pad_x * 2 - label_w;
 
+        let fps_txt = if snap.fps > 0.0 {
+            format!("{:>4.0} {:>5.1}ms", snap.fps, snap.frametime_ms)
+        } else {
+            "  --     --ms".to_string()
+        };
         let cpu_ghz = if snap.cpu_ghz > 0.0 {
             format!("{:>5.1}% {:>4.1}G", snap.cpu_pct, snap.cpu_ghz)
         } else {
@@ -476,7 +492,8 @@ impl Renderer {
             format_rate(snap.net_up_kbs)
         );
 
-        let rows: [(&str, String, Rgb, Rgb); 5] = [
+        let rows: [(&str, String, Rgb, Rgb); 6] = [
+            ("FPS", fps_txt, pal.fps, TXT_VALUE),
             ("CPU", cpu_ghz, pal.cpu, semantic_value_color(snap.cpu_pct)),
             ("GPU", gpu_txt, pal.gpu, semantic_value_color(snap.gpu_pct)),
             ("RAM", ram_txt, pal.ram, semantic_value_color(snap.ram_pct)),
@@ -512,12 +529,17 @@ impl Renderer {
     fn draw_inline_sparkline(&mut self, snap: &Snapshot, history: &History, pal: Palette) {
         let pad_x = self.px(8);
         let usable_w = self.width - pad_x * 2;
-        let seg_w = usable_w / 3;
+        let seg_w = usable_w / 4;
         let div_h = self.px(12);
         let div_y = (self.height - div_h) / 2;
         let div_col = premul(255, 255, 255, 26);
 
-        let items: [(&str, String, &RingSeries, Rgb, Rgb); 3] = [
+        let fps_txt = if snap.fps > 0.0 {
+            format!("{:>4.0}", snap.fps)
+        } else {
+            "  --".to_string()
+        };
+        let items: [(&str, String, &RingSeries, Rgb, Rgb); 4] = [
             (
                 "CPU",
                 format!("{:>3.0}%", snap.cpu_pct),
@@ -532,6 +554,7 @@ impl Renderer {
                 semantic_accent(snap.ram_pct, pal.ram),
                 semantic_value_color(snap.ram_pct),
             ),
+            ("FPS", fps_txt, &history.fps, pal.fps, TXT_VALUE),
             (
                 "NET",
                 format!("{:>5}", format_rate(snap.net_down_kbs + snap.net_up_kbs)),
@@ -584,9 +607,14 @@ impl Renderer {
         let inner_w = self.width - pad_x * 2;
         let mut y = self.px(9);
 
-        // Compact CPU + RAM summary header
+        // Compact CPU + FPS + RAM summary header
         let hdr_h = self.px(18);
         let cpu_str = format!("CPU {:>3.0}%", snap.cpu_pct);
+        let fps_str = if snap.fps > 0.0 {
+            format!("FPS {:>3.0}", snap.fps)
+        } else {
+            "FPS  --".to_string()
+        };
         let ram_str = format!(
             "RAM {:>4.1}/{:.0}G {:>2.0}%",
             snap.ram_used_gb, snap.ram_total_gb, snap.ram_pct
@@ -596,17 +624,27 @@ impl Renderer {
             &cpu_str,
             pad_x,
             y,
-            self.px(86),
+            self.px(72),
             hdr_h,
             semantic_accent(snap.cpu_pct, pal.cpu),
             DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
         );
         self.draw_text(
             self.font_value,
-            &ram_str,
-            pad_x + self.px(86),
+            &fps_str,
+            pad_x + self.px(74),
             y,
-            inner_w - self.px(86),
+            self.px(68),
+            hdr_h,
+            pal.fps,
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+        );
+        self.draw_text(
+            self.font_value,
+            &ram_str,
+            pad_x + self.px(142),
+            y,
+            inner_w - self.px(142),
             hdr_h,
             semantic_value_color(snap.ram_pct),
             DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
@@ -692,6 +730,22 @@ impl Renderer {
 
         let (fourth_pct, fourth_main, fourth_lbl, fourth_sub, fourth_series, fourth_graph_lbl) =
             match cfg.fourth_metric {
+                FourthMetric::Fps => (
+                    snap.fps_pct,
+                    if snap.fps > 0.0 {
+                        format!("{:>3.0}", snap.fps)
+                    } else {
+                        "--".to_string()
+                    },
+                    "FPS",
+                    if snap.fps > 0.0 {
+                        format!("{:.1} ms", snap.frametime_ms)
+                    } else {
+                        "Idle".to_string()
+                    },
+                    &history.fps,
+                    "FPS",
+                ),
                 FourthMetric::Net => (
                     snap.net_pct,
                     format_rate(snap.net_down_kbs + snap.net_up_kbs),
@@ -745,7 +799,9 @@ impl Renderer {
         let cpu_col = semantic_accent(snap.cpu_pct, pal.cpu);
         let gpu_col = semantic_accent(snap.gpu_pct, pal.gpu);
         let ram_col = semantic_accent(snap.ram_pct, pal.ram);
-        let fourth_col = if pal.semantic_only {
+        let fourth_col = if cfg.fourth_metric == FourthMetric::Fps {
+            pal.fps
+        } else if pal.semantic_only {
             semantic_accent(fourth_pct, pal.fourth)
         } else {
             pal.fourth
@@ -971,7 +1027,24 @@ impl Renderer {
             semantic_accent(snap.gpu_pct, pal.gpu),
             semantic_value_color(snap.gpu_pct),
         );
-        cur_y += row_h + bar_h + self.px(8);
+        cur_y += row_h + bar_h + self.px(6);
+
+        let fps_str = if snap.fps > 0.0 {
+            format!("{:>4.0}  {:>4.1} ms", snap.fps, snap.frametime_ms)
+        } else {
+            "  --     -- ms".to_string()
+        };
+        let io_h = self.px(17);
+        self.draw_kv_row(
+            "FPS",
+            &fps_str,
+            pad_x,
+            cur_y,
+            inner_w,
+            io_h,
+            if pal.semantic_only { pal.label } else { pal.fps },
+        );
+        cur_y += io_h + self.px(5);
 
         self.fill_rect(
             pad_x,
@@ -982,7 +1055,6 @@ impl Renderer {
         );
         cur_y += self.px(6);
 
-        let io_h = self.px(17);
         self.draw_kv_row(
             "DISK",
             &format!(
@@ -1545,6 +1617,9 @@ mod tests {
             net_down_kbs: 840.0,
             net_up_kbs: 120.0,
             net_pct: 32.0,
+            fps: 144.0,
+            frametime_ms: 6.9,
+            fps_pct: 90.0,
             self_ram_mb: 6.2,
             top_procs: [TopProcess::default(); 3],
         };
@@ -1565,13 +1640,22 @@ mod tests {
             LayoutStyle::TopProcesses,
             LayoutStyle::Vertical,
         ];
+        let themes = [
+            ThemePreset::Industrial,
+            ThemePreset::Neon,
+            ThemePreset::Afterburner,
+            ThemePreset::Arctic,
+        ];
         let mut r = Renderer::new(&cfg, 96).expect("renderer");
-        for layout in layouts {
-            cfg.layout = layout;
-            r.ensure_layout(&cfg, 96);
-            r.draw_and_present(null_mut(), &cfg, &snap, &hist);
-            let (w, h) = r.size();
-            assert!(w > 0 && h > 0);
+        for theme in themes {
+            cfg.theme = theme;
+            for layout in layouts {
+                cfg.layout = layout;
+                r.ensure_layout(&cfg, 96);
+                r.draw_and_present(null_mut(), &cfg, &snap, &hist);
+                let (w, h) = r.size();
+                assert!(w > 0 && h > 0);
+            }
         }
     }
 }

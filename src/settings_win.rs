@@ -98,7 +98,12 @@ const LAYOUT_ITEMS: [&str; 6] = [
     "Top Processes (RAM Focus)",
     "Vertical OSD (Compact)",
 ];
-const FOURTH_ITEMS: [&str; 3] = ["Net + Disk I/O", "Network Speed", "Disk Activity"];
+const FOURTH_ITEMS: [&str; 4] = [
+    "FPS (Frametime ms)",
+    "Net + Disk I/O",
+    "Network Speed",
+    "Disk Activity",
+];
 const THEME_ITEMS: [&str; 4] = [
     "Industrial Slate & Rust",
     "Neon (Mint / Purple / Yellow)",
@@ -643,9 +648,10 @@ fn layout_idx(cfg: &Config) -> usize {
 
 fn fourth_idx(cfg: &Config) -> usize {
     match cfg.fourth_metric {
-        FourthMetric::IoCombined => 0,
-        FourthMetric::Net => 1,
-        FourthMetric::Disk => 2,
+        FourthMetric::Fps => 0,
+        FourthMetric::IoCombined => 1,
+        FourthMetric::Net => 2,
+        FourthMetric::Disk => 3,
     }
 }
 
@@ -1394,9 +1400,10 @@ unsafe extern "system" fn settings_wnd_proc(
                     }
                     ID_SEL_FOURTH => {
                         st.cfg.fourth_metric = match idx {
-                            1 => FourthMetric::Net,
-                            2 => FourthMetric::Disk,
-                            _ => FourthMetric::IoCombined,
+                            1 => FourthMetric::IoCombined,
+                            2 => FourthMetric::Net,
+                            3 => FourthMetric::Disk,
+                            _ => FourthMetric::Fps,
                         };
                     }
                     ID_SEL_THEME => {

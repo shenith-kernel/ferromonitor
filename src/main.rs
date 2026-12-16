@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 
 mod config;
+mod fps;
 mod metrics;
 mod render;
 mod settings_win;
